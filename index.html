@@ -98,7 +98,7 @@
 
         .controls {
             display: grid;
-            grid-template-columns: 1.4fr 0.9fr 0.9fr;
+            grid-template-columns: 1.4fr 0.9fr;
             gap: 14px;
             margin-top: 22px;
         }
@@ -246,6 +246,15 @@
             gap: 10px;
         }
 
+        .embed-frame {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #0a0f1d;
+            margin-bottom: 14px;
+        }
+
         .watch-btn {
             text-decoration: none;
             color: white;
@@ -308,9 +317,8 @@
             <div class="hero-card">
                 <h1>Find where to watch any movie.</h1>
                 <p>
-                    This version does not host movies. It acts like an aggregator: users browse titles, filter by genre
-                    or platform,
-                    then click through to the streaming provider.
+                    This version uses a single built-in streaming source. Browse titles and filter by genre to start
+                    watching instantly.
                 </p>
 
                 <div class="controls">
@@ -326,12 +334,7 @@
                         </select>
                     </div>
 
-                    <div class="control">
-                        <label for="platformFilter">Platform</label>
-                        <select id="platformFilter">
-                            <option value="all">All platforms</option>
-                        </select>
-                    </div>
+
                 </div>
 
                 <div class="stats">
@@ -355,7 +358,7 @@
         <div id="emptyState" class="empty-state" style="display:none;">No movies matched your filters.</div>
 
         <div class="footer-note">
-            Replace the sample watch links with your affiliate links or official provider URLs.
+            Embedded playback is provided through the default source configured in the page script.
         </div>
     </main>
 
@@ -367,11 +370,7 @@
                 genre: "Sci-Fi",
                 poster: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80",
                 description: "Paul Atreides unites with the Fremen while seeking revenge and destiny on Arrakis.",
-                watch: {
-                    Netflix: "https://www.netflix.com/",
-                    "Apple TV": "https://tv.apple.com/",
-                    "Amazon Prime": "https://www.primevideo.com/"
-                }
+                imdbId: "tt15239678"
             },
             {
                 title: "Inception",
@@ -379,11 +378,8 @@
                 genre: "Action",
                 poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80",
                 description: "A skilled thief enters dreams to steal secrets and pull off an impossible final job.",
-                watch: {
-                    Netflix: "https://www.netflix.com/",
-                    YouTube: "https://www.youtube.com/",
-                    Hulu: "https://www.hulu.com/"
-                }
+
+                imdbId: "tt1375666"
             },
             {
                 title: "The Grand Budapest Hotel",
@@ -391,10 +387,7 @@
                 genre: "Comedy",
                 poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=800&q=80",
                 description: "A legendary concierge and his lobby boy get swept into a stolen painting and family fortune.",
-                watch: {
-                    DisneyPlus: "https://www.disneyplus.com/",
-                    "Apple TV": "https://tv.apple.com/"
-                }
+                imdbId: "tt2278388"
             },
             {
                 title: "Interstellar",
@@ -402,10 +395,7 @@
                 genre: "Drama",
                 poster: "https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?auto=format&fit=crop&w=800&q=80",
                 description: "Explorers travel through a wormhole in space to secure humanity's survival.",
-                watch: {
-                    "Amazon Prime": "https://www.primevideo.com/",
-                    ParamountPlus: "https://www.paramountplus.com/"
-                }
+                imdbId: "tt0816692"
             },
             {
                 title: "Spider-Man: Across the Spider-Verse",
@@ -413,11 +403,7 @@
                 genre: "Animation",
                 poster: "https://images.unsplash.com/photo-1518929458119-e5bf444c30f4?auto=format&fit=crop&w=800&q=80",
                 description: "Miles Morales leaps across the multiverse and meets a team of Spider-People.",
-                watch: {
-                    Netflix: "https://www.netflix.com/",
-                    YouTube: "https://www.youtube.com/",
-                    "Apple TV": "https://tv.apple.com/"
-                }
+                imdbId: "tt9362722"
             },
             {
                 title: "John Wick: Chapter 4",
@@ -425,24 +411,24 @@
                 genre: "Thriller",
                 poster: "https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=800&q=80",
                 description: "John Wick faces the High Table in a globe-spanning fight for freedom.",
-                watch: {
-                    LionsgatePlay: "https://www.lionsgateplay.com/",
-                    "Amazon Prime": "https://www.primevideo.com/"
-                }
+                imdbId: "tt10366206"
             }
         ];
+
+        const DEFAULT_PROVIDER_NAME = 'FlixHQ';
+        const FLIXHQ_EMBED_BASE = 'https://flixhq.to/movie/';
 
         const movieGrid = document.getElementById('movieGrid');
         const searchInput = document.getElementById('searchInput');
         const genreFilter = document.getElementById('genreFilter');
-        const platformFilter = document.getElementById('platformFilter');
+
         const movieCount = document.getElementById('movieCount');
         const platformCount = document.getElementById('platformCount');
         const genreCount = document.getElementById('genreCount');
         const emptyState = document.getElementById('emptyState');
 
         const allGenres = [...new Set(movies.map(movie => movie.genre))].sort();
-        const allPlatforms = [...new Set(movies.flatMap(movie => Object.keys(movie.watch)))].sort();
+        const allPlatforms = [DEFAULT_PROVIDER_NAME];
 
         function populateFilters() {
             allGenres.forEach(genre => {
@@ -452,12 +438,6 @@
                 genreFilter.appendChild(option);
             });
 
-            allPlatforms.forEach(platform => {
-                const option = document.createElement('option');
-                option.value = platform;
-                option.textContent = platform;
-                platformFilter.appendChild(option);
-            });
 
             platformCount.textContent = allPlatforms.length;
             genreCount.textContent = allGenres.length;
@@ -466,13 +446,12 @@
         function getFilteredMovies() {
             const searchTerm = searchInput.value.trim().toLowerCase();
             const selectedGenre = genreFilter.value;
-            const selectedPlatform = platformFilter.value;
+
 
             return movies.filter(movie => {
                 const matchesSearch = movie.title.toLowerCase().includes(searchTerm);
                 const matchesGenre = selectedGenre === 'all' || movie.genre === selectedGenre;
-                const matchesPlatform = selectedPlatform === 'all' || Object.keys(movie.watch).includes(selectedPlatform);
-                return matchesSearch && matchesGenre && matchesPlatform;
+                return matchesSearch && matchesGenre;
             });
         }
 
@@ -480,17 +459,7 @@
             const card = document.createElement('article');
             card.className = 'movie-card';
 
-            const platformTags = Object.keys(movie.watch)
-                .map(platform => `<span class="platform-tag">${platform}</span>`)
-                .join('');
-
-            const watchButtons = Object.entries(movie.watch)
-                .map(([platform, url], index) => `
-          <a class="watch-btn ${index > 0 ? 'secondary' : ''}" href="${url}" target="_blank" rel="noopener noreferrer">
-            Watch on ${platform}
-          </a>
-        `)
-                .join('');
+            const embedUrl = `${FLIXHQ_EMBED_BASE}${movie.imdbId}`;
 
             card.innerHTML = `
         <img class="poster" src="${movie.poster}" alt="${movie.title} poster">
@@ -501,8 +470,10 @@
           </div>
           <div class="meta">${movie.genre}</div>
           <div class="desc">${movie.description}</div>
-          <div class="platforms">${platformTags}</div>
-          <div class="watch-links">${watchButtons}</div>
+   <iframe class="embed-frame" src="${embedUrl}" title="${movie.title} stream" loading="lazy" referrerpolicy="origin"></iframe>
+          <div class="watch-links">
+            <a class="watch-btn" href="${embedUrl}" target="_blank" rel="noopener noreferrer">Watch now</a>
+          </div>
         </div>
       `;
 
@@ -528,7 +499,7 @@
         populateFilters();
         renderMovies();
 
-        [searchInput, genreFilter, platformFilter].forEach(element => {
+        [searchInput, genreFilter].forEach(element => {
             element.addEventListener('input', renderMovies);
             element.addEventListener('change', renderMovies);
         });
