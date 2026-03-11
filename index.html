@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamFinder</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: #131a2e;
+            --panel-2: #1b2440;
+            --text: #eef2ff;
+            --muted: #a7b0d1;
+            --accent: #7c9cff;
+            --accent-2: #9b7cff;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: linear-gradient(180deg, #0a0f1d 0%, #0d1326 100%);
+            color: var(--text);
+        }
+
+        .container {
+            width: min(1200px, calc(100% - 32px));
+            margin: 0 auto;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            backdrop-filter: blur(12px);
+            background: rgba(10, 15, 29, 0.78);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 16px 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .brand-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: var(--shadow);
+            font-size: 18px;
+        }
+
+        .hero {
+            padding: 42px 0 24px;
+        }
+
+        .hero-card {
+            background: radial-gradient(circle at top left, rgba(124, 156, 255, 0.18), transparent 35%), var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: clamp(2rem, 4vw, 3.3rem);
+            line-height: 1.05;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 700px;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1.4fr 0.9fr 0.9fr;
+            gap: 14px;
+            margin-top: 22px;
+        }
+
+        .control,
+        .stat,
+        .movie-card,
+        .empty-state {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .control {
+            border-radius: 16px;
+            padding: 12px 14px;
+        }
+
+        .control label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        .control input,
+        .control select {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: var(--panel-2);
+            color: var(--text);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 22px 0 6px;
+        }
+
+        .stat {
+            padding: 16px;
+            border-radius: 18px;
+        }
+
+        .stat .label {
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-bottom: 8px;
+        }
+
+        .stat .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 18px;
+            padding: 22px 0 42px;
+        }
+
+        .movie-card {
+            overflow: hidden;
+            border-radius: 20px;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(124, 156, 255, 0.4);
+        }
+
+        .poster {
+            width: 100%;
+            aspect-ratio: 2 / 3;
+            object-fit: cover;
+            display: block;
+            background: #1b2440;
+        }
+
+        .movie-content {
+            padding: 16px;
+        }
+
+        .topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .year {
+            color: var(--muted);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-bottom: 12px;
+        }
+
+        .desc {
+            color: #dce4ff;
+            opacity: 0.9;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            min-height: 70px;
+            margin-bottom: 14px;
+        }
+
+        .platforms {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .platform-tag {
+            font-size: 0.78rem;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            color: #dfe7ff;
+        }
+
+        .watch-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .watch-btn {
+            text-decoration: none;
+            color: white;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .watch-btn.secondary {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .empty-state {
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+            margin: 20px 0 42px;
+        }
+
+        .footer-note {
+            color: var(--muted);
+            text-align: center;
+            padding: 0 0 32px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 900px) {
+
+            .controls,
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container nav">
+            <div class="brand">
+                <div class="brand-badge">▶</div>
+                <div>
+                    <div>StreamFinder</div>
+                </div>
+            </div>
+            <div style="color: var(--muted); font-size: 0.95rem;">Movie streaming aggregator</div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div class="hero-card">
+                <h1>Find where to watch any movie.</h1>
+                <p>
+                    This version does not host movies. It acts like an aggregator: users browse titles, filter by genre
+                    or platform,
+                    then click through to the streaming provider.
+                </p>
+
+                <div class="controls">
+                    <div class="control">
+                        <label for="searchInput">Search title</label>
+                        <input id="searchInput" type="text" placeholder="Search movies like Dune or Inception" />
+                    </div>
+
+                    <div class="control">
+                        <label for="genreFilter">Genre</label>
+                        <select id="genreFilter">
+                            <option value="all">All genres</option>
+                        </select>
+                    </div>
+
+                    <div class="control">
+                        <label for="platformFilter">Platform</label>
+                        <select id="platformFilter">
+                            <option value="all">All platforms</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat">
+                        <div class="label">Movies shown</div>
+                        <div class="value" id="movieCount">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="label">Platforms indexed</div>
+                        <div class="value" id="platformCount">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="label">Genres available</div>
+                        <div class="value" id="genreCount">0</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="movieGrid" class="grid"></section>
+        <div id="emptyState" class="empty-state" style="display:none;">No movies matched your filters.</div>
+
+        <div class="footer-note">
+            Replace the sample watch links with your affiliate links or official provider URLs.
+        </div>
+    </main>
+
+    <script>
+        const movies = [
+            {
+                title: "Dune: Part Two",
+                year: 2024,
+                genre: "Sci-Fi",
+                poster: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80",
+                description: "Paul Atreides unites with the Fremen while seeking revenge and destiny on Arrakis.",
+                watch: {
+                    Netflix: "https://www.netflix.com/",
+                    "Apple TV": "https://tv.apple.com/",
+                    "Amazon Prime": "https://www.primevideo.com/"
+                }
+            },
+            {
+                title: "Inception",
+                year: 2010,
+                genre: "Action",
+                poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80",
+                description: "A skilled thief enters dreams to steal secrets and pull off an impossible final job.",
+                watch: {
+                    Netflix: "https://www.netflix.com/",
+                    YouTube: "https://www.youtube.com/",
+                    Hulu: "https://www.hulu.com/"
+                }
+            },
+            {
+                title: "The Grand Budapest Hotel",
+                year: 2014,
+                genre: "Comedy",
+                poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=800&q=80",
+                description: "A legendary concierge and his lobby boy get swept into a stolen painting and family fortune.",
+                watch: {
+                    DisneyPlus: "https://www.disneyplus.com/",
+                    "Apple TV": "https://tv.apple.com/"
+                }
+            },
+            {
+                title: "Interstellar",
+                year: 2014,
+                genre: "Drama",
+                poster: "https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?auto=format&fit=crop&w=800&q=80",
+                description: "Explorers travel through a wormhole in space to secure humanity's survival.",
+                watch: {
+                    "Amazon Prime": "https://www.primevideo.com/",
+                    ParamountPlus: "https://www.paramountplus.com/"
+                }
+            },
+            {
+                title: "Spider-Man: Across the Spider-Verse",
+                year: 2023,
+                genre: "Animation",
+                poster: "https://images.unsplash.com/photo-1518929458119-e5bf444c30f4?auto=format&fit=crop&w=800&q=80",
+                description: "Miles Morales leaps across the multiverse and meets a team of Spider-People.",
+                watch: {
+                    Netflix: "https://www.netflix.com/",
+                    YouTube: "https://www.youtube.com/",
+                    "Apple TV": "https://tv.apple.com/"
+                }
+            },
+            {
+                title: "John Wick: Chapter 4",
+                year: 2023,
+                genre: "Thriller",
+                poster: "https://images.unsplash.com/photo-1505685296765-3a2736de412f?auto=format&fit=crop&w=800&q=80",
+                description: "John Wick faces the High Table in a globe-spanning fight for freedom.",
+                watch: {
+                    LionsgatePlay: "https://www.lionsgateplay.com/",
+                    "Amazon Prime": "https://www.primevideo.com/"
+                }
+            }
+        ];
+
+        const movieGrid = document.getElementById('movieGrid');
+        const searchInput = document.getElementById('searchInput');
+        const genreFilter = document.getElementById('genreFilter');
+        const platformFilter = document.getElementById('platformFilter');
+        const movieCount = document.getElementById('movieCount');
+        const platformCount = document.getElementById('platformCount');
+        const genreCount = document.getElementById('genreCount');
+        const emptyState = document.getElementById('emptyState');
+
+        const allGenres = [...new Set(movies.map(movie => movie.genre))].sort();
+        const allPlatforms = [...new Set(movies.flatMap(movie => Object.keys(movie.watch)))].sort();
+
+        function populateFilters() {
+            allGenres.forEach(genre => {
+                const option = document.createElement('option');
+                option.value = genre;
+                option.textContent = genre;
+                genreFilter.appendChild(option);
+            });
+
+            allPlatforms.forEach(platform => {
+                const option = document.createElement('option');
+                option.value = platform;
+                option.textContent = platform;
+                platformFilter.appendChild(option);
+            });
+
+            platformCount.textContent = allPlatforms.length;
+            genreCount.textContent = allGenres.length;
+        }
+
+        function getFilteredMovies() {
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            const selectedGenre = genreFilter.value;
+            const selectedPlatform = platformFilter.value;
+
+            return movies.filter(movie => {
+                const matchesSearch = movie.title.toLowerCase().includes(searchTerm);
+                const matchesGenre = selectedGenre === 'all' || movie.genre === selectedGenre;
+                const matchesPlatform = selectedPlatform === 'all' || Object.keys(movie.watch).includes(selectedPlatform);
+                return matchesSearch && matchesGenre && matchesPlatform;
+            });
+        }
+
+        function createMovieCard(movie) {
+            const card = document.createElement('article');
+            card.className = 'movie-card';
+
+            const platformTags = Object.keys(movie.watch)
+                .map(platform => `<span class="platform-tag">${platform}</span>`)
+                .join('');
+
+            const watchButtons = Object.entries(movie.watch)
+                .map(([platform, url], index) => `
+          <a class="watch-btn ${index > 0 ? 'secondary' : ''}" href="${url}" target="_blank" rel="noopener noreferrer">
+            Watch on ${platform}
+          </a>
+        `)
+                .join('');
+
+            card.innerHTML = `
+        <img class="poster" src="${movie.poster}" alt="${movie.title} poster">
+        <div class="movie-content">
+          <div class="topline">
+            <h2 class="title">${movie.title}</h2>
+            <div class="year">${movie.year}</div>
+          </div>
+          <div class="meta">${movie.genre}</div>
+          <div class="desc">${movie.description}</div>
+          <div class="platforms">${platformTags}</div>
+          <div class="watch-links">${watchButtons}</div>
+        </div>
+      `;
+
+            return card;
+        }
+
+        function renderMovies() {
+            const filteredMovies = getFilteredMovies();
+            movieGrid.innerHTML = '';
+            movieCount.textContent = filteredMovies.length;
+
+            if (!filteredMovies.length) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            filteredMovies.forEach(movie => {
+                movieGrid.appendChild(createMovieCard(movie));
+            });
+        }
+
+        populateFilters();
+        renderMovies();
+
+        [searchInput, genreFilter, platformFilter].forEach(element => {
+            element.addEventListener('input', renderMovies);
+            element.addEventListener('change', renderMovies);
+        });
+    </script>
+</body>
+
+</html>
